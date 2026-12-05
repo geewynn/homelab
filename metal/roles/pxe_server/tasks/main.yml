@@ -63,21 +63,21 @@
     path: "{{ role_path }}/files/data/init-config/{{ hostvars[item]['mac'] }}"
     state: directory
     mode: 0755
-  loop: "{{ groups['metal'] }}"
+  loop: "{{ pxe_hosts }}"
 
 - name: Generate autoinstall config for each machine
   ansible.builtin.template:
     src: autoinstall.yaml.j2
     dest: "{{ role_path }}/files/data/init-config/{{ hostvars[item]['mac'] }}/user-data"
     mode: 0644
-  loop: "{{ groups['metal'] }}"
+  loop: "{{ pxe_hosts }}"
 
 - name: Generate empty meta-data for each machine
   ansible.builtin.copy:
     content: ""
     dest: "{{ role_path }}/files/data/init-config/{{ hostvars[item]['mac'] }}/meta-data"
     mode: 0644
-  loop: "{{ groups['metal'] }}"
+  loop: "{{ pxe_hosts }}"
 
 - name: Start the ephemeral PXE server
   community.docker.docker_compose_v2:
@@ -88,7 +88,7 @@
 - name: Send Wake-on-LAN magic packets
   community.general.wakeonlan:
     mac: "{{ hostvars[item]['mac'] }}"
-  loop: "{{ groups['metal'] }}"
+  loop: "{{ pxe_hosts }}"
   delegate_to: localhost
 
 - name: Wait for nodes to go offline (installer restarting)
@@ -98,7 +98,7 @@
     state: stopped
     timeout: 300
     delay: 10
-  loop: "{{ groups['metal'] }}"
+  loop: "{{ pxe_hosts }}"
   delegate_to: localhost
 
 - name: Wait for all nodes to come back up after install
@@ -107,7 +107,7 @@
     port: 22
     timeout: 1800
     delay: 60
-  loop: "{{ groups['metal'] }}"
+  loop: "{{ pxe_hosts }}"
   delegate_to: localhost
 
 

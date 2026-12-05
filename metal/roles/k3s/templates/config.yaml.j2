@@ -1,4 +1,4 @@
-{% if inventory_hostname == groups['masters'][0] %}
+{% if inventory_hostname == groups['masters'][0] and not (k3s_cluster_exists | bool) %}
 cluster-init: true
 {% else %}
 server: https://{{ control_plane_endpoint }}:6443

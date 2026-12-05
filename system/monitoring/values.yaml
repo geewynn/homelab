@@ -41,6 +41,47 @@ kube-prometheus-stack:
 
   alertmanager:
     enabled: true
+    alertmanagerSpec:
+      secrets:
+        - alertmanager-slack
+    config:
+      route:
+        receiver: slack-ticket
+        group_by: [alertname, namespace]
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 12h
+        routes:
+          # Watchdog always fires; it goes to the external dead man's switch, not Slack
+          - receiver: "null"
+            matchers: [alertname = "Watchdog"]
+          - receiver: "null"
+            matchers: [alertname = "InfoInhibitor"]
+          - receiver: slack-page
+            matchers: [severity = "critical"]
+            repeat_interval: 1h
+      receivers:
+        - name: "null"
+        - name: slack-page
+          slack_configs:
+            - api_url_file: /etc/alertmanager/secrets/alertmanager-slack/page-url
+              send_resolved: true
+              title: '{{ if eq .Status "firing" }}FIRING{{ else }}RESOLVED{{ end }}: {{ .CommonLabels.alertname }} ({{ .Alerts | len }})'
+              text: |-
+                {{ range .Alerts }}*{{ .Labels.severity }}* {{ .Labels.namespace }} {{ .Annotations.summary }}
+                {{ .Annotations.description }}{{ if .Annotations.runbook_url }}
+                Runbook: {{ .Annotations.runbook_url }}{{ end }}
+                {{ end }}
+        - name: slack-ticket
+          slack_configs:
+            - api_url_file: /etc/alertmanager/secrets/alertmanager-slack/ticket-url
+              send_resolved: true
+              title: '{{ if eq .Status "firing" }}FIRING{{ else }}RESOLVED{{ end }}: {{ .CommonLabels.alertname }} ({{ .Alerts | len }})'
+              text: |-
+                {{ range .Alerts }}*{{ .Labels.severity }}* {{ .Labels.namespace }} {{ .Annotations.summary }}
+                {{ .Annotations.description }}{{ if .Annotations.runbook_url }}
+                Runbook: {{ .Annotations.runbook_url }}{{ end }}
+                {{ end }}
 
   # k3s-specific
   kubeProxy:

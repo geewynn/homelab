@@ -23,22 +23,58 @@
     state: directory
     mode: "0755"
 
-- name: Check if k3s token file exists on the first node
+# Detect an already-running cluster so a rebuilt node never bootstraps a new one.
+- name: Check whether the cluster API VIP is already serving
   run_once: true
+  delegate_to: localhost
+  become: false
+  ansible.builtin.wait_for:
+    host: "{{ control_plane_endpoint }}"
+    port: 6443
+    timeout: 5
+  register: k3s_vip_check
+  ignore_errors: true
+
+- name: Record whether the cluster already exists
+  ansible.builtin.set_fact:
+    k3s_cluster_exists: "{{ k3s_vip_check is succeeded }}"
+
+- name: Check which nodes already have the k3s token
   ansible.builtin.stat:
     path: "{{ k3s_token_file }}"
   register: k3s_token_file_stat
 
-- name: Generate k3s token file on the first node if not exist yet
+- name: Pick a node that already holds the token
   run_once: true
-  when: not k3s_token_file_stat.stat.exists
+  ansible.builtin.set_fact:
+    k3s_token_source: >-
+      {{ ansible_play_hosts
+         | zip(ansible_play_hosts | map('extract', hostvars, ['k3s_token_file_stat', 'stat', 'exists']))
+         | selectattr(1) | map(attribute=0) | first | default('') }}
+
+- name: Refuse to mint a new token for an existing cluster
+  run_once: true
+  when:
+    - k3s_cluster_exists | bool
+    - k3s_token_source == ''
+  ansible.builtin.fail:
+    msg: >-
+      The cluster at {{ control_plane_endpoint }} is already running, but none of
+      the hosts in this run have a token. Include a healthy master in --limit
+      (e.g. --limit mimir,onyi) so the existing token is reused.
+
+- name: Generate k3s token on the first master (brand-new cluster only)
+  run_once: true
+  when: k3s_token_source == ''
+  delegate_to: "{{ groups['masters'][0] }}"
   ansible.builtin.copy:
     content: "{{ lookup('community.general.random_string', length=32) }}"
     dest: "{{ k3s_token_file }}"
     mode: "0600"
 
-- name: Get k3s token from the first node
+- name: Read the k3s token
   run_once: true
+  delegate_to: "{{ k3s_token_source if k3s_token_source != '' else groups['masters'][0] }}"
   ansible.builtin.slurp:
     src: "{{ k3s_token_file }}"
   register: k3s_token_base64
