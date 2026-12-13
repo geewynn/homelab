@@ -3,6 +3,11 @@ loki:
 
   loki:
     auth_enabled: false
+    compactor:
+      retention_enabled: true
+      delete_request_store: filesystem
+    limits_config:
+      retention_period: 14d
     commonConfig:
       replication_factor: 1
     storage:

@@ -92,6 +92,10 @@ kube-prometheus-stack:
   # k3s-specific
   kubeProxy:
     enabled: false
+  kubeScheduler:
+    enabled: false
+  kubeControllerManager:
+    enabled: false
   kubeEtcd:
     enabled: true
     service:

@@ -38,3 +38,6 @@ terraform.tfvars
 
 
 secret.*
+docs
+judge
+sre
