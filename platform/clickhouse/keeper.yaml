@@ -29,3 +29,6 @@ spec:
       required: true
       serverCertSecret:
         name: clickhouse-keeper-tls
+      caBundle:
+        name: clickhouse-keeper-tls
+        key: ca.crt

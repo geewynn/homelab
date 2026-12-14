@@ -70,6 +70,9 @@ spec:
       required: true
       serverCertSecret:
         name: clickhouse-server-tls
+      caBundle:
+        name: clickhouse-server-tls
+        key: ca.crt
     defaultUserPassword:
       passwordType: password_sha256_hex
       secret:
