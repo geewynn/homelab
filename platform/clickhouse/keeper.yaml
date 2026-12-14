@@ -13,6 +13,9 @@ spec:
       requests:
         storage: 15Gi
   containerTemplate:
+    image:
+      repository: clickhouse/clickhouse-keeper
+      tag: "26.11.19.9"
     resources:
       requests:
         cpu: 100m

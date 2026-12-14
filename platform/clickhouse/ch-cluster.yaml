@@ -18,7 +18,7 @@ spec:
   containerTemplate:
     image:
       repository: clickhouse/clickhouse-server
-      tag: "26.3"
+      tag: "26.11.19.9"
     resources:
       requests:
         cpu: 250m
@@ -44,7 +44,7 @@ spec:
             key: secret_access_key
     volumeMounts:
       - name: storage-config
-        mountPath: /etc/clickhouse-server/config.d/
+        mountPath: /etc/clickhouse-server/config.d/storage.xml
         subPath: storage.xml
   podTemplate:
     volumes:
